@@ -8,7 +8,9 @@ const serviceAccountPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../../../serviceAccountKey.json",
 );
-const serviceAccount = JSON.parse(readFileSync(serviceAccountPath, "utf8"));
+const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
+  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+  : JSON.parse(readFileSync(serviceAccountPath, "utf8"));
 
 const firebaseApp = getApps()[0] ?? initializeApp({ credential: cert(serviceAccount) });
 
