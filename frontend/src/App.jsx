@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getAdminDashboard, register, restoreSession, sendPasswordResetEmail, sendVerificationEmail, signIn, signOut } from "./firebaseAuth.js";
+import Navbar from "./components/Navbar.jsx";
 
 function PlaneMark({ className = "" }) {
   return <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m28 4-8.2 24-4.6-10.8L4 12.6 28 4Z" fill="currentColor" /><path d="m15.2 17.2 6.1-6.1" stroke="#F7F7F3" strokeWidth="1.6" strokeLinecap="round" /></svg>;
@@ -7,6 +8,92 @@ function PlaneMark({ className = "" }) {
 
 function Field({ label, id, ...props }) {
   return <label className="field" htmlFor={id}><span>{label}</span><input id={id} {...props} /></label>;
+}
+
+function TravelWorkspace({
+  activeView,
+  displayName,
+  profile,
+  session,
+  verificationBusy,
+  error,
+  notice,
+  onNavigate,
+  onSignOut,
+  onSendVerification,
+}) {
+  const viewDetails = {
+    flights: {
+      title: "Flights",
+      description: "Flight search and trip planning will be available here.",
+    },
+    bookings: {
+      title: "Bookings",
+      description: "Your upcoming and past travel bookings will appear here.",
+    },
+    wishlist: {
+      title: "Wishlist",
+      description: "Keep the destinations, stays, and tours you want to explore here.",
+    },
+    account: {
+      title: "Your account",
+      description: "Review your Wayfarer account details and sign-in status.",
+    },
+  };
+
+  return (
+    <main className="workspace-shell">
+      <Navbar activeView={activeView} onNavigate={onNavigate} onSignOut={onSignOut} />
+      <div className="workspace-content">
+        {activeView === "explore" ? (
+          <>
+            <section className="welcome-card" id="home">
+              <div className="welcome-copy">
+                <span className="eyebrow"><span className="status-dot" /> YOU’RE SIGNED IN</span>
+                <h1>Welcome aboard,<br /><em>{displayName}.</em></h1>
+                <p>Your account is connected to Wayfarer. This is your starting point—your bookings and travel tools can go here next.</p>
+                <div className="account-chip">
+                  <span className="avatar">{displayName.charAt(0).toUpperCase()}</span>
+                  <span><strong>{displayName}</strong><small>{profile?.email || session.email}</small></span>
+                </div>
+                {profile?.emailVerified !== true && (
+                  <div className="verify-box">
+                    <p>Verify your email before admin setup. If you already clicked the link, sign out and sign in again to refresh your status.</p>
+                    <button className="verify-button" type="button" disabled={verificationBusy} onClick={onSendVerification}>
+                      {verificationBusy ? "Sending…" : "Send verification email"}
+                    </button>
+                    {error && <p className="verify-feedback error-message" role="alert">{error}</p>}
+                    {notice && <p className="verify-feedback success-message" role="status">{notice}</p>}
+                  </div>
+                )}
+              </div>
+              <div className="welcome-art" aria-hidden="true">
+                <div className="sun" /><div className="orbit orbit-one" /><div className="orbit orbit-two" />
+                <div className="art-label"><span>01 / YOUR JOURNEY</span><PlaneMark /><strong>Somewhere<br />wonderful.</strong></div>
+                <span className="art-coordinate">36° 10' N&nbsp; 115° 08' W</span>
+              </div>
+            </section>
+            <section className="next-step">
+              <div><span className="eyebrow">THE NEXT CHAPTER</span><h2>Your travel dashboard starts here.</h2><p>Authentication is connected. You can now build your bookings experience on top of this signed-in screen.</p></div>
+              <span className="next-arrow" aria-hidden="true">↗</span>
+            </section>
+          </>
+        ) : (
+          <section className="workspace-placeholder">
+            <span className="eyebrow">YOUR WAYFARER SPACE</span>
+            <h1>{viewDetails[activeView].title}</h1>
+            <p>{viewDetails[activeView].description}</p>
+            {activeView === "account" && (
+              <div className="account-chip">
+                <span className="avatar">{displayName.charAt(0).toUpperCase()}</span>
+                <span><strong>{displayName}</strong><small>{profile?.email || session.email}</small></span>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </main>
+  );
 }
 
 export default function App() {
@@ -23,6 +110,14 @@ export default function App() {
   const [verificationBusy, setVerificationBusy] = useState(false);
   const [email, setEmail] = useState("");
   const isAdminRoute = pathname === "/admin/login" || pathname === "/admin";
+  const activeView = {
+    "/": "explore",
+    "/explore": "explore",
+    "/flights": "flights",
+    "/bookings": "bookings",
+    "/wishlist": "wishlist",
+    "/account": "account",
+  }[pathname] || "explore";
 
   function navigate(path) {
     window.history.pushState({}, "", path);
@@ -73,6 +168,7 @@ export default function App() {
         }
         setSession(result.session);
         setProfile(result.user);
+        if (window.location.pathname === "/login") navigate("/explore");
       })
       .catch((reason) => {
         if (!active) return;
@@ -143,6 +239,7 @@ export default function App() {
       setSession(result.session);
       setProfile(result.user);
       setAdminDashboard(null);
+      if (window.location.pathname === "/login") navigate("/explore");
       setNotice(mode === "register" ? "Your account is ready. Welcome aboard!" : "You are signed in. Welcome back!");
     } catch (reason) {
       setError(reason.message || "Something went wrong. Please try again.");
@@ -193,14 +290,18 @@ export default function App() {
       );
     }
     return (
-      <main className="member-page">
-        <header className="topbar"><a className="brand" href="#home"><span className="brand-mark"><PlaneMark /></span>wayfarer<span className="brand-period">.</span></a><button className="text-button" type="button" onClick={handleSignOut}>Sign out <span aria-hidden="true">↗</span></button></header>
-        <section className="welcome-card" id="home">
-          <div className="welcome-copy"><span className="eyebrow"><span className="status-dot" /> YOU’RE SIGNED IN</span><h1>Welcome aboard,<br /><em>{displayName}.</em></h1><p>Your account is connected to Wayfarer. This is your starting point—your bookings and travel tools can go here next.</p><div className="account-chip"><span className="avatar">{displayName.charAt(0).toUpperCase()}</span><span><strong>{displayName}</strong><small>{profile?.email || session.email}</small></span></div>{profile?.emailVerified !== true && <div className="verify-box"><p>Verify your email before admin setup. If you already clicked the link, sign out and sign in again to refresh your status.</p><button className="verify-button" type="button" disabled={verificationBusy} onClick={handleSendVerification}>{verificationBusy ? "Sending…" : "Send verification email"}</button>{error && <p className="verify-feedback error-message" role="alert">{error}</p>}{notice && <p className="verify-feedback success-message" role="status">{notice}</p>}</div>}</div>
-          <div className="welcome-art" aria-hidden="true"><div className="sun" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="art-label"><span>01 / YOUR JOURNEY</span><PlaneMark /><strong>Somewhere<br />wonderful.</strong></div><span className="art-coordinate">36° 10' N&nbsp; 115° 08' W</span></div>
-        </section>
-        <section className="next-step"><div><span className="eyebrow">THE NEXT CHAPTER</span><h2>Your travel dashboard starts here.</h2><p>Authentication is connected. You can now build your bookings experience on top of this signed-in screen.</p></div><span className="next-arrow" aria-hidden="true">↗</span></section>
-      </main>
+      <TravelWorkspace
+        activeView={activeView}
+        displayName={displayName}
+        profile={profile}
+        session={session}
+        verificationBusy={verificationBusy}
+        error={error}
+        notice={notice}
+        onNavigate={navigate}
+        onSignOut={handleSignOut}
+        onSendVerification={handleSendVerification}
+      />
     );
   }
 
