@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getAdminDashboard, register, restoreSession, sendPasswordResetEmail, sendVerificationEmail, signIn, signOut } from "./firebaseAuth.js";
 import Navbar from "./components/Navbar.jsx";
+import FlightSearch from "./components/FlightSearch.jsx";
 
 function PlaneMark({ className = "" }) {
   return <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m28 4-8.2 24-4.6-10.8L4 12.6 28 4Z" fill="currentColor" /><path d="m15.2 17.2 6.1-6.1" stroke="#F7F7F3" strokeWidth="1.6" strokeLinecap="round" /></svg>;
@@ -78,6 +79,8 @@ function TravelWorkspace({
               <span className="next-arrow" aria-hidden="true">↗</span>
             </section>
           </>
+        ) : activeView === "flights" ? (
+          <FlightSearch />
         ) : (
           <section className="workspace-placeholder">
             <span className="eyebrow">YOUR WAYFARER SPACE</span>
