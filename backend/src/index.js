@@ -10,6 +10,7 @@ import hotelRoutes from "./routes/hotel.js";
 import reviewRoutes from "./routes/reviews.js";
 import tourRoutes from "./routes/tour.js";
 import userRoutes from "./routes/user.js";
+import wishlistRoutes from "./routes/wishlist.js";
 
 const app = express();
 app.use(cors());
@@ -24,6 +25,7 @@ app.use("/api/destinations", destinationRoutes);
 app.use("/api/tours", tourRoutes);
 app.use("/api/hotels", hotelRoutes);
 app.use("/api/flights", flightRoutes);
+app.use("/api/wishlist", wishlistRoutes);
 
 app.use((error, _req, res, _next) => {
   console.error("Request failed.");
