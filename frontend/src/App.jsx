@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { getAdminDashboard, register, restoreSession, sendPasswordResetEmail, sendVerificationEmail, signIn, signOut } from "./firebaseAuth.js";
 import Navbar from "./components/Navbar.jsx";
 import FlightSearch from "./components/FlightSearch.jsx";
+import ExploreView from "./components/ExploreView.jsx";
+import { apiRequest } from "./services/api.js";
 
 function PlaneMark({ className = "" }) {
   return <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m28 4-8.2 24-4.6-10.8L4 12.6 28 4Z" fill="currentColor" /><path d="m15.2 17.2 6.1-6.1" stroke="#F7F7F3" strokeWidth="1.6" strokeLinecap="round" /></svg>;
@@ -19,15 +21,16 @@ function TravelWorkspace({
   verificationBusy,
   error,
   notice,
+  toast,
+  savingWishlist,
   onNavigate,
   onSignOut,
   onSendVerification,
+  onSaveToWishlist,
+  onBookNow,
+  onDismissToast,
 }) {
   const viewDetails = {
-    flights: {
-      title: "Flights",
-      description: "Flight search and trip planning will be available here.",
-    },
     bookings: {
       title: "Bookings",
       description: "Your upcoming and past travel bookings will appear here.",
@@ -45,40 +48,19 @@ function TravelWorkspace({
   return (
     <main className="workspace-shell">
       <Navbar activeView={activeView} onNavigate={onNavigate} onSignOut={onSignOut} />
+      {toast && (
+        <div className={`workspace-toast workspace-toast--${toast.type}`} role={toast.type === "error" ? "alert" : "status"}>
+          <span>{toast.message}</span>
+          <button type="button" aria-label="Dismiss message" onClick={onDismissToast}>×</button>
+        </div>
+      )}
       <div className="workspace-content">
         {activeView === "explore" ? (
-          <>
-            <section className="welcome-card" id="home">
-              <div className="welcome-copy">
-                <span className="eyebrow"><span className="status-dot" /> YOU’RE SIGNED IN</span>
-                <h1>Welcome aboard,<br /><em>{displayName}.</em></h1>
-                <p>Your account is connected to Wayfarer. This is your starting point—your bookings and travel tools can go here next.</p>
-                <div className="account-chip">
-                  <span className="avatar">{displayName.charAt(0).toUpperCase()}</span>
-                  <span><strong>{displayName}</strong><small>{profile?.email || session.email}</small></span>
-                </div>
-                {profile?.emailVerified !== true && (
-                  <div className="verify-box">
-                    <p>Verify your email before admin setup. If you already clicked the link, sign out and sign in again to refresh your status.</p>
-                    <button className="verify-button" type="button" disabled={verificationBusy} onClick={onSendVerification}>
-                      {verificationBusy ? "Sending…" : "Send verification email"}
-                    </button>
-                    {error && <p className="verify-feedback error-message" role="alert">{error}</p>}
-                    {notice && <p className="verify-feedback success-message" role="status">{notice}</p>}
-                  </div>
-                )}
-              </div>
-              <div className="welcome-art" aria-hidden="true">
-                <div className="sun" /><div className="orbit orbit-one" /><div className="orbit orbit-two" />
-                <div className="art-label"><span>01 / YOUR JOURNEY</span><PlaneMark /><strong>Somewhere<br />wonderful.</strong></div>
-                <span className="art-coordinate">36° 10' N&nbsp; 115° 08' W</span>
-              </div>
-            </section>
-            <section className="next-step">
-              <div><span className="eyebrow">THE NEXT CHAPTER</span><h2>Your travel dashboard starts here.</h2><p>Authentication is connected. You can now build your bookings experience on top of this signed-in screen.</p></div>
-              <span className="next-arrow" aria-hidden="true">↗</span>
-            </section>
-          </>
+          <ExploreView
+            savingWishlist={savingWishlist}
+            onSaveToWishlist={onSaveToWishlist}
+            onBookNow={onBookNow}
+          />
         ) : activeView === "flights" ? (
           <FlightSearch />
         ) : (
@@ -90,6 +72,16 @@ function TravelWorkspace({
               <div className="account-chip">
                 <span className="avatar">{displayName.charAt(0).toUpperCase()}</span>
                 <span><strong>{displayName}</strong><small>{profile?.email || session.email}</small></span>
+              </div>
+            )}
+            {activeView === "account" && profile?.emailVerified !== true && (
+              <div className="verify-box">
+                <p>Verify your email before admin setup. If you already clicked the link, sign out and sign in again to refresh your status.</p>
+                <button className="verify-button" type="button" disabled={verificationBusy} onClick={onSendVerification}>
+                  {verificationBusy ? "Sending…" : "Send verification email"}
+                </button>
+                {error && <p className="verify-feedback error-message" role="alert">{error}</p>}
+                {notice && <p className="verify-feedback success-message" role="status">{notice}</p>}
               </div>
             )}
           </section>
@@ -112,6 +104,8 @@ export default function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [verificationBusy, setVerificationBusy] = useState(false);
   const [email, setEmail] = useState("");
+  const [workspaceToast, setWorkspaceToast] = useState(null);
+  const [savingWishlist, setSavingWishlist] = useState(false);
   const isAdminRoute = pathname === "/admin/login" || pathname === "/admin";
   const activeView = {
     "/": "explore",
@@ -127,6 +121,53 @@ export default function App() {
     setPathname(path);
     setError("");
     setNotice("");
+  }
+
+  async function handleSaveToWishlist(item, category) {
+    const targetTypes = {
+      destinations: "destination",
+      tours: "tour",
+      hotels: "hotel",
+    };
+    const targetType = targetTypes[category];
+    if (!targetType || !item?._id) {
+      setWorkspaceToast({
+        type: "error",
+        message: "This item cannot be saved because its record ID is missing.",
+      });
+      return;
+    }
+
+    setSavingWishlist(true);
+    setWorkspaceToast(null);
+    try {
+      await apiRequest("/api/wishlist", {
+        method: "POST",
+        body: { targetType, targetId: item._id },
+        token: session?.idToken,
+      });
+      setWorkspaceToast({
+        type: "success",
+        message: `${item.title || item.name || "Item"} saved to your wishlist.`,
+      });
+    } catch (requestError) {
+      const alreadySaved = requestError.message?.toLowerCase().includes("already in your wishlist");
+      setWorkspaceToast({
+        type: alreadySaved ? "info" : "error",
+        message: alreadySaved
+          ? "This item is already in your wishlist."
+          : requestError.message || "Could not save this item to your wishlist.",
+      });
+    } finally {
+      setSavingWishlist(false);
+    }
+  }
+
+  function handleBookNow(item) {
+    setWorkspaceToast({
+      type: "info",
+      message: `Booking for ${item.title || item.name || "this item"} is not available yet. Save it to your wishlist for now.`,
+    });
   }
 
   useEffect(() => {
@@ -301,9 +342,14 @@ export default function App() {
         verificationBusy={verificationBusy}
         error={error}
         notice={notice}
+        toast={workspaceToast}
+        savingWishlist={savingWishlist}
         onNavigate={navigate}
         onSignOut={handleSignOut}
         onSendVerification={handleSendVerification}
+        onSaveToWishlist={handleSaveToWishlist}
+        onBookNow={handleBookNow}
+        onDismissToast={() => setWorkspaceToast(null)}
       />
     );
   }
