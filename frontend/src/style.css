@@ -325,6 +325,43 @@ a { color: inherit; text-decoration: none; }
 .workspace-toast--info { border-color: #d6e0d9; }
 .workspace-toast--error { border-color: #e8c8c4; color: #983d35; }
 .workspace-toast button { flex: none; padding: 0; border: 0; background: transparent; color: var(--color-text-muted); font-size: 18px; line-height: 1; }
+.workspace-toast .workspace-toast__action { padding: 0; color: var(--color-primary); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.bookings-view { max-width: 1000px; margin: 0 auto; padding-top: 40px; }
+.bookings-heading { margin-bottom: 27px; }
+.bookings-heading h1 { margin: 10px 0 8px; color: var(--color-text); font-family: 'Playfair Display', serif; font-size: clamp(38px, 5vw, 54px); font-weight: 500; letter-spacing: -1.6px; }
+.bookings-heading > p { margin: 0; color: var(--color-text-muted); font-size: 14px; line-height: 1.7; }
+.bookings-list { display: grid; gap: 14px; }
+.booking-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-elevated); box-shadow: 0 8px 24px rgba(29, 40, 37, .06); }
+.booking-card__main { min-width: 0; }
+.booking-card__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 10px; }
+.booking-type-badge, .booking-status-badge { display: inline-flex; align-items: center; min-height: 25px; padding: 0 9px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+.booking-type-badge { background: #edf2ee; color: var(--color-primary); }
+.booking-type-badge--flight { background: #edf2f7; color: #3c5874; }
+.booking-type-badge--hotel { background: #f5f0e7; color: #806540; }
+.booking-type-badge--tour { background: #edf3ee; color: #466b52; }
+.booking-status-badge { text-transform: capitalize; }
+.booking-status-badge--pending { background: #fff4db; color: #8a641c; }
+.booking-status-badge--confirmed { background: #e8f4eb; color: #357247; }
+.booking-status-badge--cancelled { background: #fbeceb; color: #a3453d; }
+.booking-card__main h2 { overflow-wrap: anywhere; margin: 0 0 7px; color: var(--color-text); font-size: 16px; font-weight: 600; }
+.booking-card__main > p { margin: 0; color: var(--color-text-muted); font-size: 11px; }
+.booking-card__total { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.booking-card__total > span { color: var(--color-text-muted); font-size: 10px; }
+.booking-card__total strong { color: var(--color-primary); font-size: 18px; font-weight: 700; }
+.bookings-state { min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 22px; border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: rgba(255, 255, 255, .55); text-align: center; }
+.bookings-state > p { max-width: 450px; margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.7; }
+.bookings-state h2 { margin: 0 0 8px; color: var(--color-text); font-family: 'Playfair Display', serif; font-size: 25px; font-weight: 500; }
+.bookings-state--error { border-style: solid; border-color: #e8c8c4; background: #fff8f6; }
+.bookings-state--error > p { color: #983d35; }
+.bookings-state > button, .bookings-empty-actions button { min-height: 38px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-elevated); color: var(--color-primary); font-size: 11px; font-weight: 600; }
+.bookings-state--error > button { margin-top: 15px; }
+.bookings-empty-mark { margin-bottom: 9px; color: var(--color-primary); font-size: 27px; }
+.bookings-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 18px; }
+.bookings-empty-actions button:last-child { border-color: var(--color-primary); background: var(--color-primary); color: white; }
+.flight-result-card__footer .flight-book-button { min-height: 39px; margin-left: auto; padding: 0 15px; border: 1px solid var(--color-primary); border-radius: var(--radius-md); background: var(--color-primary); color: white; font-size: 11px; font-weight: 600; }
+.flight-result-card__footer .flight-book-button:hover:not(:disabled) { background: var(--color-primary-hover); }
+.flight-result-card__footer .flight-book-button:disabled { cursor: not-allowed; opacity: .58; }
 
 @media (max-width: 960px) {
   .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -339,4 +376,18 @@ a { color: inherit; text-decoration: none; }
   .explore-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
   .explore-card__image { height: 210px; }
   .workspace-toast { top: 78px; right: 12px; }
+}
+
+@media (max-width: 640px) {
+  .bookings-view { padding-top: 28px; }
+  .booking-card { align-items: flex-start; gap: 15px; padding: 18px 16px; }
+  .booking-card__total strong { font-size: 15px; }
+  .booking-card__main h2 { font-size: 14px; }
+}
+
+@media (max-width: 420px) {
+  .booking-card { flex-direction: column; }
+  .booking-card__total { align-items: flex-start; padding-top: 12px; border-top: 1px solid var(--color-border); width: 100%; }
+  .flight-result-card__footer { flex-wrap: wrap; }
+  .flight-result-card__footer .flight-book-button { width: 100%; margin-left: 0; }
 }

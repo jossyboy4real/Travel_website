@@ -120,7 +120,24 @@ function formatPrice(offer) {
   }
 }
 
-function FlightCard({ offer, index }) {
+function getBookingAmount(offer) {
+  const price = offer?.price;
+  const value =
+    price?.grandTotal ??
+    price?.total ??
+    price?.amount ??
+    offer?.total_price ??
+    (typeof price === "number" || typeof price === "string" ? price : undefined);
+  const amount = Number(value);
+  if (value === undefined || !Number.isFinite(amount) || amount < 0) return null;
+
+  return {
+    amount,
+    currency: price?.currency ?? offer?.currency ?? offer?.currency_code ?? "USD",
+  };
+}
+
+function FlightCard({ offer, index, creatingBooking, onBookNow }) {
   const segments = getSegments(offer);
   const firstSegment = segments[0];
   const lastSegment = segments[segments.length - 1];
@@ -129,6 +146,8 @@ function FlightCard({ offer, index }) {
   const carrier = getCarrier(offer, segments);
   const cabinClass = getCabinClass(offer, segments);
   const stops = Math.max(segments.length - 1, 0);
+  const fare = getBookingAmount(offer);
+  const bookingTitle = `${carrier}: ${airportCode(firstSegment?.departure)} to ${airportCode(lastSegment?.arrival)}`;
 
   return (
     <article className="flight-result-card">
@@ -179,12 +198,25 @@ function FlightCard({ offer, index }) {
       <footer className="flight-result-card__footer">
         <span>Price per traveler</span>
         <strong>{formatPrice(offer)}</strong>
+        <button
+          className="flight-book-button"
+          type="button"
+          disabled={creatingBooking || !fare}
+          onClick={() => onBookNow({
+            bookingType: "flight",
+            title: bookingTitle,
+            totalAmount: fare.amount,
+            currency: fare.currency,
+          })}
+        >
+          {!fare ? "Price unavailable" : creatingBooking ? "Booking…" : "Book Now"}
+        </button>
       </footer>
     </article>
   );
 }
 
-export default function FlightSearch() {
+export default function FlightSearch({ creatingBooking, onBookNow }) {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [departureDate, setDepartureDate] = useState("");
@@ -363,7 +395,13 @@ export default function FlightSearch() {
             </div>
             <div className="flight-results__list">
               {results.map((offer, index) => (
-                <FlightCard key={offer?.id ?? `${offer?.price?.total ?? "flight"}-${index}`} offer={offer} index={index} />
+                <FlightCard
+                  key={offer?.id ?? `${offer?.price?.total ?? "flight"}-${index}`}
+                  offer={offer}
+                  index={index}
+                  creatingBooking={creatingBooking}
+                  onBookNow={onBookNow}
+                />
               ))}
             </div>
           </>

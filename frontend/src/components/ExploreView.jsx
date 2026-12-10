@@ -63,7 +63,14 @@ function getCardDetails(item, category) {
   return [];
 }
 
-function ExploreCard({ item, category, savingWishlist, onSaveToWishlist, onBookNow }) {
+function ExploreCard({
+  item,
+  category,
+  savingWishlist,
+  creatingBooking,
+  onSaveToWishlist,
+  onBookNow,
+}) {
   const [imageFailed, setImageFailed] = useState(false);
   const title = getTitle(item, category) || "Untitled";
   const imageUrl = typeof item.imageUrl === "string" ? item.imageUrl.trim() : "";
@@ -118,9 +125,10 @@ function ExploreCard({ item, category, savingWishlist, onSaveToWishlist, onBookN
         <button
           className="explore-card__book"
           type="button"
+          disabled={creatingBooking}
           onClick={() => onBookNow(item, category)}
         >
-          Book Now
+          {creatingBooking ? "Booking…" : "Book Now"}
         </button>
       </div>
     </article>
@@ -145,6 +153,7 @@ function ExploreSkeleton() {
 
 export default function ExploreView({
   savingWishlist,
+  creatingBooking,
   onSaveToWishlist,
   onBookNow,
 }) {
@@ -268,6 +277,7 @@ export default function ExploreView({
                 item={item}
                 category={activeCategory}
                 savingWishlist={savingWishlist}
+                creatingBooking={creatingBooking}
                 onSaveToWishlist={onSaveToWishlist}
                 onBookNow={onBookNow}
               />

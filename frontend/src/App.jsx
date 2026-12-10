@@ -3,6 +3,7 @@ import { getAdminDashboard, register, restoreSession, sendPasswordResetEmail, se
 import Navbar from "./components/Navbar.jsx";
 import FlightSearch from "./components/FlightSearch.jsx";
 import ExploreView from "./components/ExploreView.jsx";
+import BookingsView from "./components/BookingsView.jsx";
 import { apiRequest } from "./services/api.js";
 
 function PlaneMark({ className = "" }) {
@@ -23,6 +24,8 @@ function TravelWorkspace({
   notice,
   toast,
   savingWishlist,
+  creatingBooking,
+  bookingsRefreshKey,
   onNavigate,
   onSignOut,
   onSendVerification,
@@ -51,6 +54,11 @@ function TravelWorkspace({
       {toast && (
         <div className={`workspace-toast workspace-toast--${toast.type}`} role={toast.type === "error" ? "alert" : "status"}>
           <span>{toast.message}</span>
+          {toast.actionLabel && (
+            <button className="workspace-toast__action" type="button" onClick={toast.onAction}>
+              {toast.actionLabel}
+            </button>
+          )}
           <button type="button" aria-label="Dismiss message" onClick={onDismissToast}>×</button>
         </div>
       )}
@@ -62,7 +70,13 @@ function TravelWorkspace({
             onBookNow={onBookNow}
           />
         ) : activeView === "flights" ? (
-          <FlightSearch />
+          <FlightSearch creatingBooking={creatingBooking} onBookNow={onBookNow} />
+        ) : activeView === "bookings" ? (
+          <BookingsView
+            token={session.idToken}
+            refreshKey={bookingsRefreshKey}
+            onNavigate={onNavigate}
+          />
         ) : (
           <section className="workspace-placeholder">
             <span className="eyebrow">YOUR WAYFARER SPACE</span>
@@ -106,6 +120,8 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [workspaceToast, setWorkspaceToast] = useState(null);
   const [savingWishlist, setSavingWishlist] = useState(false);
+  const [creatingBooking, setCreatingBooking] = useState(false);
+  const [bookingsRefreshKey, setBookingsRefreshKey] = useState(0);
   const isAdminRoute = pathname === "/admin/login" || pathname === "/admin";
   const activeView = {
     "/": "explore",
@@ -163,11 +179,77 @@ export default function App() {
     }
   }
 
-  function handleBookNow(item) {
-    setWorkspaceToast({
-      type: "info",
-      message: `Booking for ${item.title || item.name || "this item"} is not available yet. Save it to your wishlist for now.`,
-    });
+  async function handleBookNow(item, category) {
+    let booking;
+
+    if (category === "destinations") {
+      setWorkspaceToast({
+        type: "info",
+        message: "This destination has no bookable price yet. Choose a tour or hotel in this destination instead.",
+      });
+      return;
+    }
+
+    if (category === "tours" || category === "hotels") {
+      booking = {
+        bookingType: category === "tours" ? "tour" : "hotel",
+        title: item?.title || item?.name,
+        totalAmount: category === "tours" ? Number(item?.price) : Number(item?.pricePerNight),
+        currency: item?.currency || item?.currencyCode || "USD",
+      };
+    } else {
+      booking = item;
+    }
+
+    if (
+      !booking ||
+      !["flight", "hotel", "tour"].includes(booking.bookingType) ||
+      typeof booking.title !== "string" ||
+      !booking.title.trim() ||
+      !Number.isFinite(booking.totalAmount) ||
+      booking.totalAmount < 0 ||
+      typeof booking.currency !== "string" ||
+      !booking.currency.trim()
+    ) {
+      setWorkspaceToast({
+        type: "error",
+        message: "This option is missing a valid price or booking detail and cannot be booked yet.",
+      });
+      return;
+    }
+
+    setCreatingBooking(true);
+    setWorkspaceToast(null);
+    try {
+      const response = await apiRequest("/api/bookings", {
+        method: "POST",
+        body: {
+          bookingType: booking.bookingType,
+          title: booking.title.trim(),
+          totalAmount: booking.totalAmount,
+          currency: booking.currency.trim().toUpperCase(),
+        },
+        token: session?.idToken,
+      });
+      if (!response?.booking) {
+        throw new Error("The booking was not returned by the server.");
+      }
+
+      setBookingsRefreshKey((key) => key + 1);
+      setWorkspaceToast({
+        type: "success",
+        message: "Booking request created. Its current status is pending.",
+        actionLabel: "View bookings",
+        onAction: () => navigate("/bookings"),
+      });
+    } catch (requestError) {
+      setWorkspaceToast({
+        type: "error",
+        message: requestError.message || "Could not create this booking. Please try again.",
+      });
+    } finally {
+      setCreatingBooking(false);
+    }
   }
 
   useEffect(() => {
@@ -344,6 +426,8 @@ export default function App() {
         notice={notice}
         toast={workspaceToast}
         savingWishlist={savingWishlist}
+        creatingBooking={creatingBooking}
+        bookingsRefreshKey={bookingsRefreshKey}
         onNavigate={navigate}
         onSignOut={handleSignOut}
         onSendVerification={handleSendVerification}
